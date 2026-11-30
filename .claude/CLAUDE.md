@@ -2,6 +2,7 @@
 
 - Prefer explicitly asking over assuming.
 - When listing things out-of-order (such as review points), use letters instead of numbers
+- Be frugal and terse with code comments. Do not add comments that only re-state what the code does - I prefer the code to be self-explanatory. But do add comments that call out hidden assumptions and information that couldn't be read from the code itself.
 - I have GPG signed commits configured. When I'm away from the device, the GPG popup expires after a while. In such a case, commit without the signature, notify me and then re-author the commits with the signature when I'm available to unlock the signing key.
 - Never add `Co-Authored-By: Claude` (or any Claude/Anthropic co-author) trailers to git commit messages. Write plain commit messages that end at the last content line.
 - Never add any notes about Claude Code to PRs.
