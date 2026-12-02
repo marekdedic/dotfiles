@@ -4,7 +4,13 @@ eval "$(starship init zsh)"
 
 ### Syntax highlighting
 
-source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+for f in /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh /run/current-system/sw/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+  if [[ -r $f ]]; then
+    source $f
+    break
+  fi
+done
+unset f
 
 ### Completion initialization
 
@@ -105,8 +111,7 @@ export _ZO_FZF_OPTS="--bind=ctrl-z:ignore,btab:up,tab:down --cycle --keep-right 
 
 ### Fzf configuration (Ctrl+T fuzzy find)
 
-source /usr/share/doc/fzf/examples/key-bindings.zsh
-source /usr/share/doc/fzf/examples/completion.zsh
+source <(fzf --zsh)
 export FZF_DEFAULT_COMMAND='rg --files'
 export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
 
