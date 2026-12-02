@@ -150,6 +150,7 @@ vim.api.nvim_set_hl(0, 'DiagnosticUnderlineHint', { undercurl = true, sp = c.gre
 require('nvim-treesitter.configs').setup({
   ensure_installed = "all",
   ignore_install = { "ipkg" },
+  sync_install = #vim.api.nvim_list_uis() == 0, -- Headless runs (e.g. scripted installs) would exit before async installs finish
   highlight = {
     enable = true
   }
