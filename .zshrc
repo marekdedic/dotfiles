@@ -89,7 +89,7 @@ alias rm='trash'
 
 ### Ghostty for ssh
 
-alias ssh='ghostty +ssh --'
+#alias ssh='ghostty +ssh --'
 
 ### Use NeoVim as default editor
 
