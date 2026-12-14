@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly restic backup of the home directory
+
+[Timer]
+OnCalendar=03:00
+# Runs a missed backup after the next boot or login
+Persistent=true
+
+[Install]
+WantedBy=timers.target

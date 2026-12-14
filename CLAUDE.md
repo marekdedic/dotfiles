@@ -21,7 +21,7 @@ Personal dotfiles for a Linux development environment. Files are tracked in git 
 | Ghostty | `.config/ghostty/config` |
 | Git | `.config/git/config` |
 | Starship | `.config/starship.toml` |
-| Backup | `.backup.sh` (duplicity + Backblaze B2) |
+| Backup | `.backup.sh`, `.backup-ignore`, `.config/systemd/user/backup.{service,timer}` (restic + Backblaze B2), set up per `BACKUP.md` |
 
 ## Conventions
 
@@ -31,6 +31,6 @@ Personal dotfiles for a Linux development environment. Files are tracked in git 
 
 **Shell `up` alias** runs a full system update: apt packages, npm globals, tmux plugins, Neovim plugins, rustup, juliaup, pipx/uv tools.
 
-**Backup secrets** (`~/.backup-config.sh`) contain GPG key IDs and Backblaze B2 credentials — intentionally not tracked in this repository.
+**Backup secrets** (`~/.backup-config.sh`) contain the restic repository password, Backblaze B2 credentials and the healthchecks.io ping URL — intentionally not tracked in this repository.
 
 **Claude Code settings** (`.claude/settings.json`) configure tool permissions for this machine; changes here affect what Claude Code can run without confirmation prompts.

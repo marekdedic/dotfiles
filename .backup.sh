@@ -1,76 +1,45 @@
-#!/bin/sh
+#!/bin/bash
+set -uo pipefail
 
-# Redirect output to log
-exec > $HOME/.backup-log.txt
-exec 2>&1
+# Exports RESTIC_REPOSITORY, RESTIC_PASSWORD, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and HEALTHCHECKS_URL (see BACKUP.md)
+. "$HOME/.backup-config.sh"
 
-# Should include the following variables:
-# B2_KEY_ID - Backblaze B2 keyID
-# B2_KEY - Backblaze B2 key
-# B2_BUCKET - Backblaze B2 bucket name
-# ENC_KEY - GPG encryption key fingerprint
-# SGN_KEY - GPG signing key fingerprint
-# export PASSPHRASE - GPG encryption key PASSPHRASE
-# export SIGN_PASSPHRASE - GPG signing key PASSPHRASE
-. $HOME/.backup-config.sh
+ping() {
+	curl -fsS -m 10 --retry 5 --data-raw "${2:-}" "$HEALTHCHECKS_URL$1" >/dev/null || echo "Pinging healthchecks.io failed" >&2
+}
 
-# Backblaze B2 directory
-B2_DIR="$(uname -n)/$(whoami)"
+# Only numbers: restic's messages can name files
+report() {
+	local snapshot start end stats
+	snapshot=$(restic snapshots --latest 1 --json --no-lock | jq '.[-1]')
+	start=$(date -d "$(jq -r .summary.backup_start <<<"$snapshot")" +%s)
+	end=$(date -d "$(jq -r .summary.backup_end <<<"$snapshot")" +%s)
+	echo "snapshot $(jq -r .short_id <<<"$snapshot"), took $(((end - start) / 60))m $(((end - start) % 60))s"
+	stats=$(restic stats --mode raw-data --json --no-lock)
+	echo "$(jq .snapshots_count <<<"$stats") snapshots, $(numfmt --to=iec-i --suffix=B "$(jq .total_size <<<"$stats")") in the repository"
+}
 
-# Local directory to backup
-LOCAL_DIR=$HOME
-
-# Retention settings
-KEEP_BACKUPS_FOR="90D"
-FULL_BACKUP_EVERY="30D"
-
-echo $(date)
-echo ">> PERFORM THE BACKUP:"
-duplicity \
-	backup \
-	--sign-key $SGN_KEY --encrypt-key $ENC_KEY \
-	--full-if-older-than $FULL_BACKUP_EVERY \
-	--exclude-filelist "$HOME/.backup-ignore" \
-	${LOCAL_DIR} b2://${B2_KEY_ID}:${B2_KEY}@${B2_BUCKET}/${B2_DIR}
-
-BACKUP_STATUS=$?
-
-if [ $BACKUP_STATUS -eq 0 ]; then
-	echo ">> REMOVE OLDER FILES:"
-	duplicity \
-		remove-older-than $KEEP_BACKUPS_FOR --force \
-		--sign-key $SGN_KEY --encrypt-key $ENC_KEY \
-		b2://${B2_KEY_ID}:${B2_KEY}@${B2_BUCKET}/${B2_DIR}
-
-	echo ">> CLEANUP FAILURES:"
-	duplicity \
-		cleanup --force \
-		--sign-key $SGN_KEY --encrypt-key $ENC_KEY \
-		b2://${B2_KEY_ID}:${B2_KEY}@${B2_BUCKET}/${B2_DIR}
+# After a resume or boot, the network may not be up yet
+if ! nm-online -q -t 300; then
+	echo "Offline, the backup didn't run" >&2
+	exit 1
 fi
 
-echo ">> COLLECTION STATUS:"
-duplicity \
-	collection-status \
-	--sign-key $SGN_KEY --encrypt-key $ENC_KEY \
-	b2://${B2_KEY_ID}:${B2_KEY}@${B2_BUCKET}/${B2_DIR}
+# NetworkManager's Metered is 1 (yes) or 3 (guessed yes). A skipped run sends no ping, so a long
+# stretch on metered data shows as a missing ping in healthchecks.io.
+case $(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered) in
+	"u 1" | "u 3")
+		echo "Metered connection, the backup was skipped"
+		exit 0
+		;;
+esac
 
-# Unset variables
-unset B2_KEY_ID
-unset B2_KEY
-unset B2_BUCKET
-unset B2_DIR
-unset LOCAL_DIR
-unset ENC_KEY
-unset SGN_KEY
-unset PASSPHRASE
-unset SIGN_PASSPHRASE
-unset KEEP_BACKUPS_FOR
-unset FULL_BACKUP_EVERY
-
-if [ $BACKUP_STATUS -eq 0 ]; then
-	echo ">> BACKUP SUCCESSFUL"
+ping /start
+if restic backup --exclude-file "$HOME/.backup-ignore" "$HOME" &&
+	restic forget --prune --keep-daily 7 --keep-weekly 4 --keep-monthly 12 &&
+	restic check --read-data-subset=100M; then
+	ping "" "$(report)"
 else
-	echo ">> BACKUP FAILED"
+	ping /fail
+	exit 1
 fi
-echo $(date)

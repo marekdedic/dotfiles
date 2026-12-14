@@ -1,8 +1,8 @@
-**/.backup-log.txt
 **/.cache
 **/.config/coc/extensions
 **/.gradle/caches
 **/.julia/juliaup
+**/.local/share/containers/storage/overlay
 **/.local/share/Steam/package
 **/.local/share/Steam/steamapps/common
 **/.local/share/Steam/steamapps/shadercache

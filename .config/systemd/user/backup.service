@@ -1,0 +1,8 @@
+[Unit]
+Description=restic backup of the home directory
+
+[Service]
+Type=oneshot
+ExecStart=%h/.backup.sh
+Nice=19
+IOSchedulingClass=idle
